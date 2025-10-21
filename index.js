@@ -117,7 +117,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               },
               required: ["filename"]
             }
-          });
+          }, { timeout: 30000 });
 
           if (result.action !== "accept" || !result.content) {
             return {
@@ -156,7 +156,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               },
               required: ["location"]
             }
-          });
+          }, { timeout: 30000 });
 
           if (result.action !== "accept" || !result.content) {
             return {
@@ -194,7 +194,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               },
               required: ["custom_path"]
             }
-          });
+          }, { timeout: 30000 });
 
           if (result.action !== "accept" || !result.content) {
             return {
@@ -255,7 +255,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               },
               required: ["confirm_append"]
             }
-          });
+          }, { timeout: 30000 });
 
           if (result.action !== "accept" || !result.content) {
             return {
@@ -304,7 +304,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               },
               required: ["content"]
             }
-          });
+          }, { timeout: 30000 });
 
           if (result.action !== "accept" || !result.content) {
             return {
@@ -342,7 +342,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               },
               required: ["confirm_creation"]
             }
-          });
+          }, { timeout: 30000 });
 
           if (result.action !== "accept" || !result.content) {
             return {
@@ -428,7 +428,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               },
               required: ["file_path"]
             }
-          });
+          }, { timeout: 30000 });
 
           if (result.action !== "accept" || !result.content) {
             return {
@@ -476,7 +476,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               },
               required: ["confirm_deletion"]
             }
-          });
+          }, { timeout: 30000 });
 
           if (result.action !== "accept" || !result.content) {
             return {
@@ -523,7 +523,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               },
               required: ["acknowledge_not_found"]
             }
-          });
+          }, { timeout: 30000 });
 
           if (result.action !== "accept" || !result.content) {
             return {
