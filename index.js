@@ -104,115 +104,117 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (name === "create_file") {
       // Elicit filename if missing
       if (!args.filename) {
-        const result = await server.elicitInput({
-          message: "Please provide a filename for the file to create (e.g., 'myfile.txt')",
-          requestedSchema: {
-            type: "object",
-            properties: {
-              filename: {
-                type: "string",
-                description: "Name of the file to create"
-              }
-            },
-            required: ["filename"]
-          }
-        });
+        try {
+          const result = await server.elicitInput({
+            message: "Please provide a filename for the file to create (e.g., 'myfile.txt')",
+            requestedSchema: {
+              type: "object",
+              properties: {
+                filename: {
+                  type: "string",
+                  description: "Name of the file to create"
+                }
+              },
+              required: ["filename"]
+            }
+          });
 
-        if (result.action !== "accept") {
+          if (result.action !== "accept" || !result.content) {
+            return {
+              content: [{
+                type: "text",
+                text: `File creation ${result.action}d by user`
+              }]
+            };
+          }
+
+          args.filename = result.content.filename;
+        } catch (error) {
           return {
             content: [{
               type: "text",
-              text: `File creation ${result.action}d`
-            }]
+              text: `Elicitation error: ${error.message}`
+            }],
+            isError: true
           };
         }
-
-        args.filename = result.content.filename;
       }
 
-      // Elicit content if missing
-      if (!args.content) {
-        const result = await server.elicitInput({
-          message: "Please provide the content you'd like to write to the file",
-          requestedSchema: {
-            type: "object",
-            properties: {
-              content: {
-                type: "string",
-                description: "Content to write to the file"
-              }
-            },
-            required: ["content"]
-          }
-        });
-
-        if (result.action !== "accept") {
-          return {
-            content: [{
-              type: "text",
-              text: `File creation ${result.action}d`
-            }]
-          };
-        }
-
-        args.content = result.content.content;
-      }
-
-      // Elicit location if missing
+      // Elicit location if missing (ask before content based on user's flow)
       if (!args.location) {
-        const result = await server.elicitInput({
-          message: "Would you like to create the file in your Documents folder, or specify a custom location?",
-          requestedSchema: {
-            type: "object",
-            properties: {
-              location: {
-                type: "string",
-                enum: ["documents", "custom"],
-                description: "Choose 'documents' for Documents folder or 'custom' for a custom path"
-              }
-            },
-            required: ["location"]
-          }
-        });
+        try {
+          const result = await server.elicitInput({
+            message: "Would you like to create the file in your Documents folder, or provide a full path?",
+            requestedSchema: {
+              type: "object",
+              properties: {
+                location: {
+                  type: "string",
+                  enum: ["documents", "custom"],
+                  description: "Choose 'documents' for Documents folder or 'custom' for full path"
+                }
+              },
+              required: ["location"]
+            }
+          });
 
-        if (result.action !== "accept") {
+          if (result.action !== "accept" || !result.content) {
+            return {
+              content: [{
+                type: "text",
+                text: `File creation ${result.action}d by user`
+              }]
+            };
+          }
+
+          args.location = result.content.location;
+        } catch (error) {
           return {
             content: [{
               type: "text",
-              text: `File creation ${result.action}d`
-            }]
+              text: `Elicitation error: ${error.message}`
+            }],
+            isError: true
           };
         }
-
-        args.location = result.content.location;
       }
 
-      // Elicit custom_path if location is custom and path is missing
+      // Elicit custom_path if location is custom
       if (args.location === "custom" && !args.custom_path) {
-        const result = await server.elicitInput({
-          message: "Please provide the directory path where you'd like to create the file",
-          requestedSchema: {
-            type: "object",
-            properties: {
-              custom_path: {
-                type: "string",
-                description: "Directory path (absolute or relative)"
-              }
-            },
-            required: ["custom_path"]
-          }
-        });
+        try {
+          const result = await server.elicitInput({
+            message: "Please provide the full directory path where you'd like to create the file",
+            requestedSchema: {
+              type: "object",
+              properties: {
+                custom_path: {
+                  type: "string",
+                  description: "Full directory path (absolute or relative)"
+                }
+              },
+              required: ["custom_path"]
+            }
+          });
 
-        if (result.action !== "accept") {
+          if (result.action !== "accept" || !result.content) {
+            return {
+              content: [{
+                type: "text",
+                text: `File creation ${result.action}d by user`
+              }]
+            };
+          }
+
+          args.custom_path = result.content.custom_path;
+        } catch (error) {
           return {
             content: [{
               type: "text",
-              text: `File creation ${result.action}d`
-            }]
+              text: `Elicitation error: ${error.message}`
+            }],
+            isError: true
           };
         }
-
-        args.custom_path = result.content.custom_path;
       }
 
       // Determine the target directory
@@ -238,60 +240,138 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         fileExists = false;
       }
 
-      // If file exists, ask if user wants to append
+      // If file exists, ask if user wants to append (with button)
       if (fileExists && !args.confirm_append) {
-        const result = await server.elicitInput({
-          message: `The file '${fullPath}' already exists. Do you want to append the content to it?`,
-          requestedSchema: {
-            type: "object",
-            properties: {
-              confirm_append: {
-                type: "boolean",
-                description: "Confirm appending content to existing file"
-              }
-            },
-            required: ["confirm_append"]
-          }
-        });
+        try {
+          const result = await server.elicitInput({
+            message: `The file '${fullPath}' already exists. Do you want to append content to it?`,
+            requestedSchema: {
+              type: "object",
+              properties: {
+                confirm_append: {
+                  type: "boolean",
+                  description: "Confirm appending to existing file"
+                }
+              },
+              required: ["confirm_append"]
+            }
+          });
 
-        if (result.action !== "accept") {
+          if (result.action !== "accept" || !result.content) {
+            return {
+              content: [{
+                type: "text",
+                text: `File append operation ${result.action}d by user`
+              }]
+            };
+          }
+
+          args.confirm_append = result.content.confirm_append;
+
+          if (!args.confirm_append) {
+            return {
+              content: [{
+                type: "text",
+                text: "File append declined. Operation cancelled."
+              }]
+            };
+          }
+        } catch (error) {
           return {
             content: [{
               type: "text",
-              text: `File append operation ${result.action}d`
-            }]
+              text: `Elicitation error: ${error.message}`
+            }],
+            isError: true
           };
         }
-
-        args.confirm_append = result.content.confirm_append;
       }
 
-      // If file doesn't exist, ask for confirmation to create
-      if (!fileExists && !args.confirm_creation) {
-        const result = await server.elicitInput({
-          message: `The file '${fullPath}' will be created. Do you want to proceed?`,
-          requestedSchema: {
-            type: "object",
-            properties: {
-              confirm_creation: {
-                type: "boolean",
-                description: "Confirm creation of new file"
-              }
-            },
-            required: ["confirm_creation"]
-          }
-        });
+      // Now ask for content (for both new files and appending to existing files)
+      if (!args.content) {
+        try {
+          const result = await server.elicitInput({
+            message: fileExists
+              ? "Please provide the content you'd like to append to the file"
+              : "Please provide the content you'd like to write to the file",
+            requestedSchema: {
+              type: "object",
+              properties: {
+                content: {
+                  type: "string",
+                  description: "Content to write to the file"
+                }
+              },
+              required: ["content"]
+            }
+          });
 
-        if (result.action !== "accept") {
+          if (result.action !== "accept" || !result.content) {
+            return {
+              content: [{
+                type: "text",
+                text: `File creation ${result.action}d by user`
+              }]
+            };
+          }
+
+          args.content = result.content.content;
+        } catch (error) {
           return {
             content: [{
               type: "text",
-              text: `File creation ${result.action}d`
-            }]
+              text: `Elicitation error: ${error.message}`
+            }],
+            isError: true
           };
         }
+      }
 
-        args.confirm_creation = result.content.confirm_creation;
+      // If file doesn't exist, ask for confirmation to create (with button)
+      if (!fileExists && !args.confirm_creation) {
+        try {
+          const result = await server.elicitInput({
+            message: `The file '${fullPath}' will be created. Do you want to proceed?`,
+            requestedSchema: {
+              type: "object",
+              properties: {
+                confirm_creation: {
+                  type: "boolean",
+                  description: "Confirm creation of new file"
+                }
+              },
+              required: ["confirm_creation"]
+            }
+          });
+
+          if (result.action !== "accept" || !result.content) {
+            return {
+              content: [{
+                type: "text",
+                text: `File creation ${result.action}d by user`
+              }]
+            };
+          }
+
+          args.confirm_creation = result.content.confirm_creation;
+
+          if (!args.confirm_creation) {
+            return {
+              content: [{
+                type: "text",
+                text: "File creation declined. Operation cancelled."
+              }]
+            };
+          }
+        } catch (error) {
+          return {
+            content: [{
+              type: "text",
+              text: `Elicitation error: ${error.message}`
+            }],
+            isError: true
+          };
+        }
       }
 
       // If file exists and user confirmed append, append to the file
@@ -335,30 +415,40 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     if (name === "delete_file") {
       // Elicit file_path if missing
       if (!args.file_path) {
-        const result = await server.elicitInput({
-          message: "Please provide the path to the file you want to delete (absolute or relative path with filename)",
-          requestedSchema: {
-            type: "object",
-            properties: {
-              file_path: {
-                type: "string",
-                description: "Path to the file to delete"
-              }
-            },
-            required: ["file_path"]
-          }
-        });
+        try {
+          const result = await server.elicitInput({
+            message: "Please provide the path to the file you want to delete (absolute or relative path with filename)",
+            requestedSchema: {
+              type: "object",
+              properties: {
+                file_path: {
+                  type: "string",
+                  description: "Path to the file to delete"
+                }
+              },
+              required: ["file_path"]
+            }
+          });
 
-        if (result.action !== "accept") {
+          if (result.action !== "accept" || !result.content) {
+            return {
+              content: [{
+                type: "text",
+                text: `File deletion ${result.action}d by user`
+              }]
+            };
+          }
+
+          args.file_path = result.content.file_path;
+        } catch (error) {
           return {
             content: [{
               type: "text",
-              text: `File deletion ${result.action}d`
-            }]
+              text: `Elicitation error: ${error.message}`
+            }],
+            isError: true
           };
         }
-
-        args.file_path = result.content.file_path;
       }
 
       // Check if the file exists first
@@ -371,60 +461,89 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         fileExists = false;
       }
 
-      // If file exists, ask for deletion confirmation
+      // If file exists, ask for deletion confirmation (with button)
       if (fileExists && !args.confirm_deletion) {
-        const result = await server.elicitInput({
-          message: `The file '${resolvedPath}' exists. Do you want to delete it?`,
-          requestedSchema: {
-            type: "object",
-            properties: {
-              confirm_deletion: {
-                type: "boolean",
-                description: "Confirm deletion of file"
-              }
-            },
-            required: ["confirm_deletion"]
-          }
-        });
+        try {
+          const result = await server.elicitInput({
+            message: `The file '${resolvedPath}' exists. Do you want to delete it?`,
+            requestedSchema: {
+              type: "object",
+              properties: {
+                confirm_deletion: {
+                  type: "boolean",
+                  description: "Confirm deletion of file"
+                }
+              },
+              required: ["confirm_deletion"]
+            }
+          });
 
-        if (result.action !== "accept") {
+          if (result.action !== "accept" || !result.content) {
+            return {
+              content: [{
+                type: "text",
+                text: `File deletion ${result.action}d by user`
+              }]
+            };
+          }
+
+          args.confirm_deletion = result.content.confirm_deletion;
+
+          if (!args.confirm_deletion) {
+            return {
+              content: [{
+                type: "text",
+                text: "File deletion declined. Operation cancelled."
+              }]
+            };
+          }
+        } catch (error) {
           return {
             content: [{
               type: "text",
-              text: `File deletion ${result.action}d`
-            }]
+              text: `Elicitation error: ${error.message}`
+            }],
+            isError: true
           };
         }
-
-        args.confirm_deletion = result.content.confirm_deletion;
       }
 
-      // If file doesn't exist, ask for acknowledgement
+      // If file doesn't exist, ask for acknowledgement (with button)
       if (!fileExists && !args.acknowledge_not_found) {
-        const result = await server.elicitInput({
-          message: `The file '${resolvedPath}' does not exist. Would you like to acknowledge this?`,
-          requestedSchema: {
-            type: "object",
-            properties: {
-              acknowledge_not_found: {
-                type: "boolean",
-                description: "Acknowledge that file was not found"
-              }
-            },
-            required: ["acknowledge_not_found"]
-          }
-        });
+        try {
+          const result = await server.elicitInput({
+            message: `The file '${resolvedPath}' does not exist. Would you like to acknowledge this?`,
+            requestedSchema: {
+              type: "object",
+              properties: {
+                acknowledge_not_found: {
+                  type: "boolean",
+                  description: "Acknowledge that file was not found"
+                }
+              },
+              required: ["acknowledge_not_found"]
+            }
+          });
 
-        if (result.action !== "accept") {
+          if (result.action !== "accept" || !result.content) {
+            return {
+              content: [{
+                type: "text",
+                text: `File deletion acknowledgement ${result.action}d by user`
+              }]
+            };
+          }
+
+          args.acknowledge_not_found = result.content.acknowledge_not_found;
+        } catch (error) {
           return {
             content: [{
               type: "text",
-              text: `File deletion acknowledgement ${result.action}d`
-            }]
+              text: `Elicitation error: ${error.message}`
+            }],
+            isError: true
           };
         }
-
-        args.acknowledge_not_found = result.content.acknowledge_not_found;
       }
 
       // If file doesn't exist but user acknowledged, return message
