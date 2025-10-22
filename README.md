@@ -375,10 +375,12 @@ npm test
 
 ### Branch Information
 
-- **`main`** (or `master`): Uses tool-response elicitation with `_meta.parameterElicitation`
-- **`inspector-elicitation-flow`** *(current)*: Uses server-initiated elicitation with `server.elicitInput()`
+- **`main`** *(current)*: Uses server-initiated elicitation with `server.elicitInput()`
+  - Shows elicitation requests in Inspector's **Elicitations tab**
+  - Recommended for testing and demonstrating the elicitation flow
+- **`broken-elicitInput-flow`**: Initial implementation attempt (for reference only)
 
-Both approaches are spec-compliant. This branch demonstrates the server-initiated pattern that shows requests in the Inspector's Elicitations tab.
+This branch demonstrates the server-initiated elicitation pattern that shows requests in the Inspector's Elicitations tab.
 
 ---
 
